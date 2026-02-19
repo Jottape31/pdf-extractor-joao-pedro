@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 from pypdf import PdfReader
+import re
 
 def validar_paginas(string_paginas, total_paginas):
     """
@@ -70,18 +71,43 @@ def extrair_texto(caminho_pdf, paginas=None):
         return None
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Extrator de PDF com pypdf")
-    parser.add_argument("--input", required=True, help="Caminho do PDF")
+    parser = argparse.ArgumentParser(description="Extrator de PDF Inteligente")
+    parser.add_argument("--input", help="Caminho do PDF")
     parser.add_argument("--pages", help="Páginas (ex: 1-3,5)")
     parser.add_argument("--output", help="Arquivo .txt de saída")
 
     args = parser.parse_args()
-    resultado = extrair_texto(args.input, args.pages)
 
-    if resultado:
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                f.write(resultado)
-            print(f"✅ Salvo em: {args.output}")
+    # --- MODO INTERATIVO (Perguntas) ---
+    input_pdf = args.input
+    if not input_pdf:
+        input_pdf = input("📄 Qual o nome/caminho do arquivo PDF? ").strip()
+
+    # Pergunta sobre as páginas
+    paginas_input = args.pages
+    if not paginas_input:
+        escolha_pag = input("📖 Deseja extrair (1) Todas as páginas ou (2) Páginas específicas? ")
+        if escolha_pag == "2":
+            paginas_input = input("   -> Digite as páginas (ex: 1-3,5): ").strip()
         else:
-            print(resultado)
+            paginas_input = None  # Extrai tudo
+
+    # Executa a extração
+    conteudo = extrair_texto(input_pdf, paginas_input)
+
+    if conteudo:
+        # Pergunta sobre salvar
+        arquivo_saida = args.output
+        if not arquivo_saida:
+            quer_salvar = input("💾 Deseja salvar o resultado em um arquivo .txt? (s/n): ").lower()
+            if quer_salvar == 's':
+                arquivo_saida = input("   -> Digite o nome do arquivo de saída (ex: resultado.txt): ").strip()
+
+        # Resultado Final
+        if arquivo_saida:
+            with open(arquivo_saida, "w", encoding="utf-8") as f:
+                f.write(conteudo)
+            print(f"✅ Sucesso! Texto salvo em: {arquivo_saida}")
+        else:
+            print("\n--- CONTEÚDO DO PDF ---")
+            print(conteudo)
