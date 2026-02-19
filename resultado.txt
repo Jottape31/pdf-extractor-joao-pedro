@@ -1,0 +1,24 @@
+--- Página 2 ---
+ 
+|  006           |  Salário-Família  (pesquise)               |  007           |  Férias                         |  008           |  1/3  Constitucional  de  Férias   |  009           |  INSS                           |  010           |  IRRF                           |  011           |  FGTS            |  012           |  DSR  sobre  Variáveis         
+ 
+Cenários  para  elaboração  de  contra-cheques:  
+CENÁRIO  1  -  Salário  mínimo  
+Nome:  Rogério  Andrade  
+Função:  Auxiliar  de  Serviços  Gerais  
+Salário:  R$  1.518,00  
+Jornada:  44h  semanais  
+Dependente:  1  filho  com  13  anos  
+ 
+CENÁRIO  2  -  Salário  Base  
+Nome:  Gustavo  Silva  dos  Santos  
+Função:  Assistente  Administrativo  
+Salário:  R$  2.847,53  
+Jornada:  44h  semanais  
+Dependentes:  não  possui  
+ 
+CENÁRIO  3  -  Insalubridade  
+Nome:  Maria  Joana  Pereira  
+Função:  Auxiliar  de  Laboratório  
+Salário:  R$  1.903,85  
+Jornada:  44h  semanais
