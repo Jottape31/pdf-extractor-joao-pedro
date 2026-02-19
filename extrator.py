@@ -4,92 +4,84 @@ import sys
 from pypdf import PdfReader
 
 def limpar_tela():
-    """Limpa o terminal de acordo com o sistema operacional."""
-    # 'nt' é Windows, 'posix' é Linux/Mac
     os.system('cls' if os.name == 'nt' else 'clear')
 
-def validar_paginas(string_paginas, total_paginas):
-    indices = set()
+def processar_intervalo(entrada, total_paginas):
+    """Converte '1-3' ou '2' em uma lista de índices [0, 1, 2]."""
+    indices = []
     try:
-        partes = string_paginas.split(',')
-        for parte in partes:
-            if '-' in parte:
-                inicio, fim = map(int, parte.split('-'))
-                if inicio < 1 or fim > total_paginas:
-                    raise ValueError(f"Intervalo {parte} inválido (1-{total_paginas}).")
-                indices.update(range(inicio - 1, fim))
-            else:
-                p = int(parte)
-                if p < 1 or p > total_paginas:
-                    raise ValueError(f"Página {p} inexistente.")
-                indices.add(p - 1)
-        return sorted(list(indices))
-    except ValueError as e:
-        print(f"❌ Erro: {e}")
-        sys.exit(1)
+        if '-' in entrada:
+            inicio, fim = map(int, entrada.split('-'))
+            # Garante que o intervalo está dentro do que o PDF possui
+            inicio = max(1, inicio)
+            fim = min(total_paginas, fim)
+            indices = list(range(inicio - 1, fim))
+        else:
+            p = int(entrada)
+            if 1 <= p <= total_paginas:
+                indices = [p - 1]
+        return indices
+    except:
+        return []
 
-def extrair_texto(caminho_pdf, paginas=None):
+def extrair_texto(caminho_pdf, lista_indices=None):
     if not os.path.exists(caminho_pdf):
         print(f"❌ Erro: Arquivo '{caminho_pdf}' não encontrado.")
         return None
     try:
         reader = PdfReader(caminho_pdf)
-        if reader.is_encrypted:
-            print("❌ Erro: PDF protegido por senha.")
-            return None
-        
         total = len(reader.pages)
-        indices = validar_paginas(paginas, total) if paginas else range(total)
+        
+        # Se não informou páginas, pega todas. Se informou, usa a lista.
+        indices = lista_indices if lista_indices is not None else range(total)
         
         texto_final = []
         for i in indices:
             page = reader.pages[i]
-            texto_final.append(page.extract_text() or "")
+            texto_final.append(f"--- Página {i+1} ---\n{page.extract_text() or ''}")
+        
         return "\n".join(texto_final).strip()
     except Exception as e:
         print(f"❌ Erro crítico: {e}")
         return None
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Extrator PDF Interativo")
-    parser.add_argument("--input", help="Caminho do PDF")
-    parser.add_argument("--pages", help="Páginas (ex: 1-3,5)")
-    parser.add_argument("--output", help="Arquivo de saída")
-    args = parser.parse_args()
-
     limpar_tela()
-    print("=== 📄 BEM-VINDO AO EXTRATOR DE PDF ===\n")
+    print("=== 📄 EXTRATOR INTERATIVO v1.0.0 ===\n")
 
-    input_pdf = args.input
-    if not input_pdf:
-        input_pdf = input("👉 Qual o nome do arquivo PDF? ").strip()
+    input_pdf = input("👉 Nome do arquivo PDF (ex: documento.pdf): ").strip()
+    
+    # Validação rápida de arquivo
+    if not os.path.exists(input_pdf):
+        print(f"❌ O arquivo '{input_pdf}' não existe nesta pasta.")
+        sys.exit()
 
-    paginas_input = args.pages
-    if not paginas_input:
-        print("\n--- Configuração de Páginas ---")
-        escolha = input("Deseja extrair (1) Tudo ou (2) Páginas específicas? ")
-        if escolha == "2":
-            paginas_input = input("   -> Digite as páginas (ex: 1-3,5): ")
+    reader = PdfReader(input_pdf)
+    total_pags = len(reader.pages)
 
-    # Processamento
-    print("\n⏳ Processando... Por favor, aguarde.")
-    conteudo = extrair_texto(input_pdf, paginas_input)
+    print(f"\nO PDF possui {total_pags} páginas.")
+    print("[1] Ver todas as páginas")
+    print("[2] Escolher intervalo ou página única (ex: 1-3 ou 5)")
+    
+    escolha = input("\nEscolha uma opção: ")
+    
+    indices_selecionados = None
+    if escolha == "2":
+        intervalo = input(f"Digite o intervalo (1 a {total_pags}): ")
+        indices_selecionados = processar_intervalo(intervalo, total_pags)
+
+    # Agora o extrator recebe apenas as páginas que você quer!
+    conteudo = extrair_texto(input_pdf, indices_selecionados)
 
     if conteudo:
-        limpar_tela() # Limpa para focar na decisão de salvamento
-        print("✅ Extração concluída com sucesso!")
-        
-        arquivo_saida = args.output
-        if not arquivo_saida:
-            print("\n--- Opções de Saída ---")
-            quer_salvar = input("Deseja salvar em um arquivo .txt? (s/n): ").lower()
-            if quer_salvar == 's':
-                arquivo_saida = input("   -> Nome do arquivo (ex: extraido.txt): ")
+        limpar_tela()
+        print("=== 📖 CONTEÚDO EXTRAÍDO ===\n")
+        print(conteudo)
+        print("\n" + "="*30)
 
-        if arquivo_saida:
-            with open(arquivo_saida, "w", encoding="utf-8") as f:
+        quer_salvar = input("\n💾 Deseja salvar esse conteúdo em um arquivo .txt? (s/n): ").lower()
+        if quer_salvar == 's':
+            nome_saida = input("👉 Nome para o arquivo (ex: extraido.txt): ").strip()
+            with open(nome_saida, "w", encoding="utf-8") as f:
                 f.write(conteudo)
-            print(f"\n✨ Arquivo '{arquivo_saida}' criado com sucesso!")
-        else:
-            print("\n--- CONTEÚDO EXTRAÍDO ---\n")
-            print(conteudo)
+            print(f"\n✅ Arquivo '{nome_saida}' salvo com sucesso!")
